@@ -1,0 +1,147 @@
+# Browser runtime benchmark: unkernel, BrowserPod and CheerpX vs native
+
+There are two broad ways to run Linux programs in a browser tab. You can emulate a CPU and run unmodified binaries on it, or you can compile the programs themselves to WebAssembly. This benchmark runs the same commands both ways, and natively, on one machine, to find out what each approach costs once everything is booted and loaded.
+
+We compare three runtimes:
+
+- **unkernel**: the Linux kernel compiled to WebAssembly, running unmodified arm64 Alpine binaries on an emulated CPU. [unkernel](https://github.com/pithings/unkernel) is by Pooya Parsa and is MIT-licensed.
+- **CheerpX**: our x86 virtual machine, the engine behind WebVM. It runs unmodified 32-bit x86 binaries and compiles their code to WebAssembly as it runs.
+- **BrowserPod**: our runtime for programs that were compiled to WebAssembly beforehand. They run on a Linux-like kernel, and JavaScript runs on the browser's own engine.
+
+The baseline is native: the same commands in an Alpine container on the same machine. We time only the commands themselves. Booting, setup and copying the inputs in all happen first and are not counted, and every result is reported as a ratio to native.
+
+## Results
+
+Ratio to native: median of 3 runs (min–max). Lower is faster.
+
+> Placeholder: these cells will be filled in from the published 3-run results. The results so far come from a 1-run check and are not published.
+
+### No network
+
+| Workload | Native (podman Alpine) | unkernel | BrowserPod | CheerpX |
+| --- | --- | --- | --- | --- |
+| shell-loop | – | – | – | – |
+| sort | – | – | – | – |
+| sha256sum | – | – | – | – |
+| gzip | – | – | – | – |
+| npm-ci | – | – | – | n/a |
+| node-cpu | – | – | – | – |
+| fs-walk | – | – | – | – |
+| acorn | – | – | – | – |
+| eslint | – | – | – | – |
+
+n/a: not run, because
+- CheerpX, npm-ci: npm hangs at start-up without a network, and CheerpX's only network, Tailscale, isn't set up for the No network workloads.
+
+### Network
+
+No workloads yet: see [Network (planned)](#network-planned) below.
+
+## How to read the results
+
+Each cell is a workload's time on that runtime divided by native's median time for the same workload. 1.0× is as fast as native, and 4.0× takes four times as long, so lower is faster. The first number is the median of the runs' ratios, and the brackets hold the lowest and the highest. Native's own cells show how much its runs spread around its median.
+
+Two marks can appear in a cell:
+
+- **n/a**: the runtime did not run that workload. The reason will be listed under the table.
+- **[network]**: a request left the machine during a timed run without being answered from Chrome's cache, so that time may include a download.
+
+We publish only ratios. Absolute times depend on the machine, and they stay with the raw results.
+
+## The runtimes
+
+| | Native | unkernel | BrowserPod | CheerpX |
+| --- | --- | --- | --- | --- |
+| Version | podman, `alpine:3.24` by digest | 0.3.0-261130-3ef745b | 4.3.1, from its CDN | 1.4.0, from its CDN |
+| Runs | x86_64 Alpine 3.24.4 on the host's CPU and kernel (a container, not a VM) | arm64 Alpine 3.24.4 on an emulated CPU, Linux compiled to Wasm | its own Wasm builds on a Linux-like kernel | 32-bit x86 Alpine 3.22, JIT-compiled to Wasm |
+| CPUs | the host's | 4, in a Web Worker (what its own page uses here; the SDK default is 1) | its own | 1 |
+| Network | none | no network device | every request rejected | none |
+| Disk | the container's | distro image from the local server, writes in memory | its own, fresh each boot | ext2 image from the local server, writes in IndexedDB |
+| BusyBox | 1.37.0 | 1.37.0 | 1.36.1 | 1.37.0 |
+| Node | 22.21.1 | 22.21.1 | 22.15.0 (its own) | 22.23.5 (Alpine's) |
+
+We kept the versions as close as the builds allow. Node 22.21.1 is the closest Node 22 with musl builds for both x64 and arm64, since there is none of 22.15 for arm64. CheerpX has no 32-bit x86 build of 22.21, and Alpine 3.22 is the newest Alpine with an x86 Node 22.
+
+## The workloads
+
+The workloads come in two sections, each with its own table in the results. **No network** runs with no network at all. **Network** is planned and has no workloads yet.
+
+### No network
+
+| Workload | Command |
+| --- | --- |
+| shell-loop | `while` loop, 1,000,000 iterations |
+| sort | `sort` a 40 MB text file |
+| sha256sum | `sha256sum` a 50 MB file |
+| gzip | `gzip -c` the same 50 MB file |
+| npm-ci | `npm ci --offline` of the app: 170 packages from a local npm cache |
+| node-cpu | unkernel's `cpu.js`, 200 rounds: numbers, strings, JSON, a Map and a sort |
+| fs-walk | `find` over the app's `node_modules` (9,745 entries), 10 times |
+| acorn | acorn, the JavaScript parser under ESLint, parses react-dom's client build 30 times |
+| eslint | ESLint (recommended rules) on `lodash.js` |
+
+The first four are the tests [techaiwire](https://techaiwire.com/articles/unkernel-linux-kernel-webassembly-hands-on-test/) ran on unkernel, at our own sizes. node-cpu and fs-walk follow unkernel's own `test/app-bench.sh` and `test/guest-bench.sh`, on files that are the same on every runtime. The text files are generated from a fixed seed, so every machine gets the same bytes.
+
+The rest use a small Node app (`setup/npm-app`) that comes with its `node_modules` (170 packages), installed by `setup`. acorn, eslint and fs-walk run on it. npm-ci reinstalls the same packages with npm 10.9.2, BrowserPod's version and the same copy on every runtime, from an npm cache that `setup` fills. Its time includes `npm ci` deleting the existing `node_modules`.
+
+### Network (planned)
+
+Each workload will reach one server on this machine, so no timed run depends on the internet. We plan:
+
+- **npm-ci**: a real install from a local registry mirror. Workload names must be unique across sections, so it needs a name other than the No network `npm-ci`.
+- **Claude Code and Codex**: each fixes a bug in a small Node project and runs its tests, against a local mock API that replays fixed model replies. That way we measure the runtime, not the model's latency, and no API key is needed.
+- **git-clone**: a clone from a local git server.
+
+Each runtime will reach the local server through its own network, so every runtime needs to boot with one, which none does today. CheerpX's only network is Tailscale, so whether it takes part is still open.
+
+## How we measure
+
+Each workload runs on a fresh instance of each runtime: a new container, or a new page that boots the runtime. Only that workload's inputs are copied in, and they are unpacked before timing starts. The workload is one command, run as `busybox sh -c` on every runtime: once to warm up, which we discard, then 3 times (`runs` in `config.json`). Each run is divided by native's median, and the cell shows the median of those ratios with the lowest and highest.
+
+Before timing, we check the SHA-256 of every input on each runtime, so all of them do the same work. A run that exits with a code other than 0 stops that runtime, and the output of sha256sum and node-cpu is also checked against the expected hash and checksum. If a request during a timed run isn't answered by Chrome's cache, the result is marked `[network]`.
+
+A workload a runtime can't run is listed under `skip` in that runtime's options in `config.json`, with the reason. The table shows n/a and lists the reasons below it. A runtime that fails is left out and the others still run, but without native there is no ratio table.
+
+## How fair is it?
+
+- **Timing**: native is timed inside the container to the microsecond (BusyBox `adjtimex`). The browser runtimes are timed on the page with `performance.now()` around the SDK call that runs the command. An empty command (`:`) takes, as the median of 10: 1 ms native, 3 ms on unkernel, 15 ms on BrowserPod and 6 ms on CheerpX. That is each runtime's own cost of starting a command, but it weighs most on the shortest workloads: node-cpu (about 95 ms natively), sha256sum (about 150 ms) and fs-walk (about 160 ms).
+- **Binaries**: the programs are not the same binaries everywhere. BrowserPod runs its own Wasm build of Node, and the Node and BusyBox versions differ slightly (above).
+- **CPUs**: native uses all of the host's CPUs, unkernel 4 and CheerpX 1. Most workloads are single-threaded.
+- **Chrome**: each browser runtime gets a fresh Chrome profile on disk, not an incognito context. Chrome is headed and not pinned; its version is in the results.
+
+## Disclosure and limits
+
+BrowserPod and CheerpX are made by Leaning Technologies, who also wrote this benchmark. You can run it on your own machine and check our numbers.
+
+The runtimes run one after another on one machine, not interleaved. Boot time, download size and memory use are not measured.
+
+## Running it yourself
+
+You need Node 22+, podman and Google Chrome.
+
+```sh
+npm run setup                   # once, with network: fills build/
+npm run bench                   # all runtimes, about 20 minutes
+npm run bench -- native unkernel   # or some of them
+```
+
+Each browser runtime runs in its own visible Chrome window; leave it open. Each run writes `results/<date>.md`, a ratio table per section and the only part meant for publishing, and `results/<date>.json`, with raw times, input hashes, versions and hardware.
+
+## Layout
+
+```
+bench.mjs        entry point
+config.json      runs, the workloads (command and inputs) by section, each target's options
+targets/         one file per system: native.mjs, unkernel.js, browserpod.js, cheerpx.js; index.mjs lists them
+lib/             shared harness: timing loop, Chrome driver, page, local server, report
+setup/           setup.sh, the text-input generator, and npm-app/ (the app, with its tool configs)
+build/           made by setup (not committed)
+results/         made by bench (not committed)
+```
+
+## Adding to it
+
+- **Runtime**: `targets/<name>.js` exporting `boot(opts)`, `put(name, bytes)` and `run(cmd)`, its options under `targets` in `config.json`, and a line in `targets/index.mjs`.
+- **Workload**: a `cmd` under its section in `sections` in `config.json`, with the files it needs under its `inputs`. Names are unique across sections. New input files are made in `setup/`. Every runtime still boots without a network, so the first Network workload also needs each runtime to boot with one.
+
+Questions, or results from your own machine? Join us on [Discord](https://discord.leaningtech.com).
