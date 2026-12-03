@@ -82,7 +82,7 @@ The workloads come in two sections, each with its own table in the results. **No
 
 The first four are the tests [techaiwire](https://techaiwire.com/articles/unkernel-linux-kernel-webassembly-hands-on-test/) ran on unkernel, at our own sizes. node-cpu and fs-walk follow unkernel's own `test/app-bench.sh` and `test/guest-bench.sh`, on files that are the same on every runtime. The text files are generated from a fixed seed, so every machine gets the same bytes.
 
-The rest use a small Node app (`setup/npm-app`) that comes with its `node_modules` (170 packages), installed by `setup`. acorn, eslint and fs-walk run on it. npm-ci reinstalls the same packages with npm 10.9.2, BrowserPod's version and the same copy on every runtime, from an npm cache that `setup` fills. Its time includes `npm ci` deleting the existing `node_modules`.
+npm-ci, acorn, eslint and fs-walk use a small Node app (`setup/npm-app`) that comes with its `node_modules` (170 packages), installed by `setup`. npm-ci reinstalls the same packages with npm 10.9.2, BrowserPod's version and the same copy on every runtime, from an npm cache that `setup` fills. Its time includes `npm ci` deleting the existing `node_modules`.
 
 ### Network (planned)
 
@@ -96,7 +96,7 @@ Each runtime will reach the local server through its own network, so every runti
 
 ## How we measure
 
-Each workload runs on a fresh instance of each runtime: a new container, or a new page that boots the runtime. Only that workload's inputs are copied in, and they are unpacked before timing starts. The workload is one command, run as `busybox sh -c` on every runtime: once to warm up, which we discard, then 3 times (`runs` in `config.json`). Each run is divided by native's median, and the cell shows the median of those ratios with the lowest and highest.
+Each workload runs on a fresh instance of each runtime: a new container, or a new page that boots the runtime. Only that workload's inputs are copied in, plus native's and unkernel's own build of Node, and they are unpacked before timing starts. The workload is one command, run as `busybox sh -c` on every runtime: once to warm up, which we discard, then 3 times (`runs` in `config.json`). Each run is divided by native's median, and the cell shows the median of those ratios with the lowest and highest.
 
 Before timing, we check the SHA-256 of every input on each runtime, so all of them do the same work. A run that exits with a code other than 0 stops that runtime, and the output of sha256sum and node-cpu is also checked against the expected hash and checksum. If a request during a timed run isn't answered by Chrome's cache, the result is marked `[network]`.
 
@@ -104,7 +104,7 @@ A workload a runtime can't run is listed under `skip` in that runtime's options 
 
 ## How fair is it?
 
-- **Timing**: native is timed inside the container to the microsecond (BusyBox `adjtimex`). The browser runtimes are timed on the page with `performance.now()` around the SDK call that runs the command. An empty command (`:`) takes, as the median of 10: 1 ms native, 3 ms on unkernel, 15 ms on BrowserPod and 6 ms on CheerpX. That is each runtime's own cost of starting a command, but it weighs most on the shortest workloads: node-cpu (about 95 ms natively), sha256sum (about 150 ms) and fs-walk (about 160 ms).
+- **Timing**: native is timed inside the container to the microsecond (BusyBox `adjtimex`). The browser runtimes are timed on the page with `performance.now()` around the SDK call that runs the command. An empty command (`:`) takes, as the median of 10: 1 ms native, 3 ms on unkernel, 15 ms on BrowserPod and 6 ms on CheerpX. That is each runtime's own cost of starting a command, but it weighs most on the shortest workloads: node-cpu (about 110 ms natively), sha256sum (about 150 ms) and fs-walk (about 160 ms).
 - **Binaries**: the programs are not the same binaries everywhere. BrowserPod runs its own Wasm build of Node, and the Node and BusyBox versions differ slightly (above).
 - **CPUs**: native uses all of the host's CPUs, unkernel 4 and CheerpX 1. Most workloads are single-threaded.
 - **Chrome**: each browser runtime gets a fresh Chrome profile on disk, not an incognito context. Chrome is headed and not pinned; its version is in the results.
@@ -117,7 +117,7 @@ The runtimes run one after another on one machine, not interleaved. Boot time, d
 
 ## Running it yourself
 
-You need Node 22+, podman and Google Chrome.
+You need a Linux x86_64 machine with Node 22+, podman, curl and Google Chrome.
 
 ```sh
 npm run setup                   # once, with network: fills build/
@@ -134,7 +134,7 @@ bench.mjs        entry point
 config.json      runs, the workloads (command and inputs) by section, each target's options
 targets/         one file per system: native.mjs, unkernel.js, browserpod.js, cheerpx.js; index.mjs lists them
 lib/             shared harness: timing loop, Chrome driver, page, local server, report
-setup/           setup.sh, the text-input generator, and npm-app/ (the app, with its tool configs)
+setup/           setup.sh, the text-input generator, cpu.js, and npm-app/ (the app, with its tool configs)
 build/           made by setup (not committed)
 results/         made by bench (not committed)
 ```
