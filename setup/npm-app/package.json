@@ -1,0 +1,15 @@
+{
+  "name": "bench-app",
+  "private": true,
+  "dependencies": {
+    "axios": "1.13.2",
+    "date-fns": "4.1.0",
+    "eslint": "9.39.1",
+    "express": "5.1.0",
+    "lodash": "4.17.21",
+    "prettier": "3.6.2",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "zod": "4.1.12"
+  }
+}

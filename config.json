@@ -1,0 +1,36 @@
+{
+  "runs": 3,
+  "prepare": "set -o pipefail; for f in *.tar.gz; do [ -e \"$f\" ] || continue; gzip -dc \"$f\" | tar xf - || exit 1; done",
+  "preamble": "export PATH=$PWD/node/bin:$PATH LD_LIBRARY_PATH=$PWD/node/lib",
+  "targets": {
+    "native": {
+      "image": "docker.io/library/alpine:3.24@sha256:0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
+      "inputs": ["node-x86_64.tar.gz"]
+    },
+    "unkernel": {
+      "distro": "/build/unkernel/alpine.erofs",
+      "cpus": 4,
+      "inputs": ["node-aarch64.tar.gz"]
+    },
+    "browserpod": { "runtime": "https://rt.browserpod.io/4.3.1/browserpod.js" },
+    "cheerpx": {
+      "runtime": "https://cxrtnc.leaningtech.com/1.4.0/cx.esm.js",
+      "image": "/build/cheerpx/alpine-x86.ext2",
+      "skip": { "npm-ci": "npm hangs at start-up: Node's os.networkInterfaces() never returns in CheerpX 1.4.0 without a network" }
+    }
+  },
+  "sections": {
+    "No network": {
+      "shell-loop": { "cmd": "i=0; while [ $i -lt 1000000 ]; do i=$((i+1)); done" },
+      "sort": { "inputs": ["lines.txt"], "cmd": "sort lines.txt >/dev/null" },
+      "sha256sum": { "inputs": ["data.txt"], "cmd": "sha256sum data.txt" },
+      "gzip": { "inputs": ["data.txt"], "cmd": "gzip -c data.txt >/dev/null" },
+      "npm-ci": { "inputs": ["app.tar.gz", "npm-ci.tar.gz"], "cmd": "cd app && node ../npm/bin/npm-cli.js ci --offline --cache ../npm-cache --ignore-scripts --no-audit --no-fund --no-update-notifier --progress=false" },
+      "node-cpu": { "inputs": ["cpu.js"], "cmd": "node cpu.js 200" },
+      "fs-walk": { "inputs": ["app.tar.gz"], "cmd": "for i in 1 2 3 4 5 6 7 8 9 10; do find app/node_modules | wc -l; done" },
+      "acorn": { "inputs": ["app.tar.gz"], "cmd": "cd app && node -e \"const { parse } = require('acorn'); const src = require('fs').readFileSync('node_modules/react-dom/cjs/react-dom-client.production.js', 'utf8'); let n = 0; for (let i = 0; i < 30; i++) n += parse(src, { ecmaVersion: 'latest' }).body.length; console.log(n)\"" },
+      "eslint": { "inputs": ["app.tar.gz"], "cmd": "cd app && node node_modules/eslint/bin/eslint.js node_modules/lodash/lodash.js >/dev/null" }
+    },
+    "Network": {}
+  }
+}
