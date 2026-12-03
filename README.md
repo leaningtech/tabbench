@@ -14,21 +14,21 @@ The baseline is native: the same commands in an Alpine container on the same mac
 
 Ratio to native: median of 3 runs (min–max). Lower is faster.
 
-> Placeholder: these cells will be filled in from the published 3-run results. The results so far come from a 1-run check and are not published.
+Run on an Intel Core Ultra 7 268V (8 threads, 31 GiB of memory) with Linux 7.3.6 (Fedora 44), Chrome 158.0.8127.88 and podman 5.8.9.
 
 ### No network
 
 | Workload | Native (podman Alpine) | unkernel | BrowserPod | CheerpX |
 | --- | --- | --- | --- | --- |
-| shell-loop | – | – | – | – |
-| sort | – | – | – | – |
-| sha256sum | – | – | – | – |
-| gzip | – | – | – | – |
-| npm-ci | – | – | – | n/a |
-| node-cpu | – | – | – | – |
-| fs-walk | – | – | – | – |
-| acorn | – | – | – | – |
-| eslint | – | – | – | – |
+| shell-loop | 1.0× (1.0–1.0) | 22.3× (22.0–22.3) | 1.9× (1.9–1.9) | 5.3× (5.3–5.4) |
+| sort | 1.0× (1.0–1.0) | 11.3× (11.1–11.6) | 1.4× (1.4–1.4) | 4.6× (4.6–4.7) |
+| sha256sum | 1.0× (1.0–1.1) | 4.1× (4.1–4.2) | 1.7× (1.6–1.7) | 3.9× (3.9–3.9) |
+| gzip | 1.0× (1.0–1.0) | 10.0× (9.9–10.1) | 2.0× (2.0–2.0) | 3.6× (3.5–3.7) |
+| npm-ci | 1.0× (1.0–1.0) | 31.3× (30.9–31.9) | 9.6× (9.6–9.7) | n/a |
+| node-cpu | 1.0× (0.9–1.1) | 32.8× (28.5–34.8) | 5.1× (5.1–5.2) | 57.7× (54.5–67.6) |
+| fs-walk | 1.0× (1.0–1.9) | 7.8× (7.7–8.5) | 5.8× (5.6–5.8) | 8.9× (8.8–8.9) |
+| acorn | 1.0× (1.0–1.0) | 48.5× (48.0–50.0) | 1.4× (1.4–1.5) | 32.3× (31.5–33.1) |
+| eslint | 1.0× (1.0–1.0) | 34.8× (34.7–35.7) | 2.3× (2.3–2.4) | 52.4× (52.1–53.9) |
 
 n/a: not run, because
 - CheerpX, npm-ci: npm hangs at start-up without a network, and CheerpX's only network, Tailscale, isn't set up for the No network workloads.
@@ -104,7 +104,7 @@ A workload a runtime can't run is listed under `skip` in that runtime's options 
 
 ## How fair is it?
 
-- **Timing**: native is timed inside the container to the microsecond (BusyBox `adjtimex`). The browser runtimes are timed on the page with `performance.now()` around the SDK call that runs the command. An empty command (`:`) takes, as the median of 10: 1 ms native, 3 ms on unkernel, 15 ms on BrowserPod and 6 ms on CheerpX. That is each runtime's own cost of starting a command, but it weighs most on the shortest workloads: node-cpu (about 110 ms natively), sha256sum (about 150 ms) and fs-walk (about 160 ms).
+- **Timing**: native is timed inside the container to the microsecond (BusyBox `adjtimex`). The browser runtimes are timed on the page with `performance.now()` around the SDK call that runs the command. An empty command (`:`) takes, as the median of 10: 1 ms native, 3 ms on unkernel, 15 ms on BrowserPod and 6 ms on CheerpX. That is each runtime's own cost of starting a command, but it weighs most on the shortest workloads: node-cpu (about 90 ms natively), sha256sum (about 150 ms) and fs-walk (about 150 ms).
 - **Binaries**: the programs are not the same binaries everywhere. BrowserPod runs its own Wasm build of Node, and the Node and BusyBox versions differ slightly (above).
 - **CPUs**: native uses all of the host's CPUs, unkernel 4 and CheerpX 1. Most workloads are single-threaded.
 - **Chrome**: each browser runtime gets a fresh Chrome profile on disk, not an incognito context. Chrome is headed and not pinned; its version is in the results.
