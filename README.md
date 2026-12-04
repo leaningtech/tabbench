@@ -18,7 +18,7 @@ The baseline is native: the same commands in an Alpine container on the same mac
 
 Ratio to native: median of 3 runs (min–max). Lower is faster.
 
-Run on an Intel Core Ultra 7 268V (8 threads, 31 GiB of memory) with Linux 7.3.6 (Fedora 44), Chrome 158.0.8127.88 and podman 5.8.9.
+Run on an Intel Core Ultra 7 268V (8 threads, 31 GiB of memory) with Linux 7.3.6 (Fedora 44), Chrome 158.0.8127.88 and podman 5.8.9. The raw results, with every run's time, the input hashes and the versions, are in [`results/2026-12-03T22-05-56-392Z.json`](results/2026-12-03T22-05-56-392Z.json).
 
 | Workload | Native (podman Alpine) | unkernel | BrowserPod | CheerpX |
 | --- | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ Two marks can appear in a cell:
 - **n/a**: the runtime did not run that workload. The reason will be listed under the table.
 - **[network]**: a request left the machine during a timed run without being answered from Chrome's cache, so that time may include a download.
 
-Only ratios are published. Absolute times depend on the machine, and they stay with the raw results.
+Compare the ratios, not the absolute times: those depend on the machine.
 
 ## The runtimes
 
@@ -135,7 +135,7 @@ npm run bench                   # all runtimes, about 20 minutes
 npm run bench -- native unkernel   # or some of them
 ```
 
-Each browser runtime runs in its own visible Chrome window; leave it open. Each run writes `results/<date>.md`, the ratio table and the only part meant for publishing, and `results/<date>.json`, with raw times, input hashes, versions and hardware.
+Each browser runtime runs in its own visible Chrome window; leave it open. Each run writes `results/<date>.md`, the ratio table, and `results/<date>.json`, with raw times, input hashes, versions and hardware.
 
 ## Layout
 
@@ -146,7 +146,7 @@ targets/         one file per system: native.mjs, unkernel.js, browserpod.js, ch
 lib/             shared harness: timing loop, Chrome driver, page, local server, report
 setup/           setup.sh, the text-input generator, cpu.js, and npm-app/ (the app, with its tool configs)
 build/           made by setup (not committed)
-results/         made by bench (not committed)
+results/         made by bench (only the published run is committed)
 ```
 
 ## Adding to it

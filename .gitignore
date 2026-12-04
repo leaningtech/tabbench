@@ -1,5 +1,5 @@
 node_modules/
 # Everything setup/setup.sh downloads or generates
 build/
-# Raw results hold absolute times, which stay internal
+# Runs stay local; the published one is added with git add -f
 results/
