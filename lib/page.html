@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Runtime benchmark</title>
+<title>TabBench</title>
 <style>
 	/* Static on purpose: no animations or timers competing with the timed runs */
 	:root { color-scheme: light dark; --muted: #6b7280; --line: #d1d5db; --accent: #2563eb; }
@@ -19,12 +19,12 @@
 	.badge { display: none; float: right; font-size: 0.8rem; color: var(--accent); }
 	.current .badge { display: inline; }
 </style>
-<p class="muted">Runtime benchmark</p>
+<p class="muted">TabBench: a benchmark for Linux runtimes in the browser</p>
 <h1 id="title">No runtime selected</h1>
 <p class="status" id="status">Loading</p>
-<p>We run the same commands natively and in each browser runtime below, on this machine, and report every result as a
-	ratio to native. We time only the commands: booting and copying the inputs in happen first. This window runs one
-	runtime and closes when it is done, so please leave it open until then.</p>
+<p>TabBench runs the same commands natively and in each browser runtime below, on this machine, and reports every
+	result as a ratio to native. Only the commands are timed: booting and copying the inputs in happen first. This window
+	runs one runtime and closes when it is done, so please leave it open until then.</p>
 <div class="targets">
 	<section class="target" id="unkernel">
 		<h2>unkernel <span class="badge">running here</span></h2>
@@ -33,12 +33,12 @@
 	</section>
 	<section class="target" id="browserpod">
 		<h2>BrowserPod <span class="badge">running here</span></h2>
-		<p>Our runtime for programs compiled to WebAssembly. They run on a Linux-like kernel, and JavaScript runs on the browser's own engine.</p>
+		<p>Programs compiled to WebAssembly ahead of time, on a Linux-like kernel. JavaScript runs on the browser's own engine.</p>
 		<p class="credit muted"><a href="https://browserpod.io">BrowserPod</a> by Leaning Technologies.</p>
 	</section>
 	<section class="target" id="cheerpx">
 		<h2>CheerpX <span class="badge">running here</span></h2>
-		<p>Our x86 virtual machine, the engine behind WebVM. It runs unmodified 32-bit x86 Linux programs and compiles them to WebAssembly as they run.</p>
+		<p>An x86 virtual machine, the engine behind WebVM. It runs unmodified 32-bit x86 Linux programs and compiles them to WebAssembly as they run.</p>
 		<p class="credit muted"><a href="https://cheerpx.io">CheerpX</a> by Leaning Technologies.</p>
 	</section>
 </div>
@@ -52,7 +52,7 @@
 	card?.classList.add("current");
 	const label = card?.querySelector("h2").firstChild.textContent.trim() ?? name;
 	document.getElementById("title").textContent = label;
-	document.title = `${label} · Runtime benchmark`;
+	document.title = `${label} · TabBench`;
 
 	// Changes only between phases, never per command, so nothing redraws during the timed runs
 	const statusEl = document.getElementById("status");
