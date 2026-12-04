@@ -1,14 +1,18 @@
-# Browser runtime benchmark: unkernel, BrowserPod and CheerpX vs native
+# TabBench: a benchmark for Linux runtimes in the browser
 
-There are two broad ways to run Linux programs in a browser tab. You can emulate a CPU and run unmodified binaries on it, or you can compile the programs themselves to WebAssembly. This benchmark runs the same commands both ways, and natively, on one machine, to find out what each approach costs once everything is booted and loaded.
+TabBench measures how fast Linux programs run inside a browser tab. It runs the same commands on every runtime and natively on the same machine, and reports each result as a ratio to native. Every input is checked by hash and every command is the same on every runtime. Anyone can reproduce the numbers on their own machine.
 
-We compare three runtimes:
+Linux runtimes in the browser take two broad approaches. Some emulate a CPU and run unmodified binaries on it. Others compile the programs themselves to WebAssembly. TabBench times the commands once everything is booted and loaded, so the ratios show what each approach costs for real work.
+
+The first release covers three runtimes:
 
 - **unkernel**: the Linux kernel compiled to WebAssembly, running unmodified arm64 Alpine binaries on an emulated CPU. [unkernel](https://github.com/pithings/unkernel) is by Pooya Parsa and is MIT-licensed.
-- **CheerpX**: our x86 virtual machine, the engine behind WebVM. It runs unmodified 32-bit x86 binaries and compiles their code to WebAssembly as it runs.
-- **BrowserPod**: our runtime for programs that were compiled to WebAssembly beforehand. They run on a Linux-like kernel, and JavaScript runs on the browser's own engine.
+- **CheerpX**: an x86 virtual machine, the engine behind WebVM. It runs unmodified 32-bit x86 binaries and compiles their code to WebAssembly as it runs.
+- **BrowserPod**: a runtime for programs compiled to WebAssembly beforehand. They run on a Linux-like kernel, and JavaScript runs on the browser's own engine.
 
-The baseline is native: the same commands in an Alpine container on the same machine. We time only the commands themselves. Booting, setup and copying the inputs in all happen first and are not counted, and every result is reported as a ratio to native.
+More runtimes and workloads that need a network come next: see [Roadmap](#roadmap).
+
+The baseline is native: the same commands in an Alpine container on the same machine. Only the commands themselves are timed. Booting, setup and copying the inputs in all happen first and are not counted.
 
 ## Results
 
@@ -35,7 +39,7 @@ n/a: not run, because
 
 ### Network
 
-No workloads yet: see [Network (planned)](#network-planned) below.
+No workloads yet: see [Roadmap](#roadmap).
 
 ## How to read the results
 
@@ -46,7 +50,7 @@ Two marks can appear in a cell:
 - **n/a**: the runtime did not run that workload. The reason will be listed under the table.
 - **[network]**: a request left the machine during a timed run without being answered from Chrome's cache, so that time may include a download.
 
-We publish only ratios. Absolute times depend on the machine, and they stay with the raw results.
+Only ratios are published. Absolute times depend on the machine, and they stay with the raw results.
 
 ## The runtimes
 
@@ -60,11 +64,11 @@ We publish only ratios. Absolute times depend on the machine, and they stay with
 | BusyBox | 1.37.0 | 1.37.0 | 1.36.1 | 1.37.0 |
 | Node | 22.21.1 | 22.21.1 | 22.15.0 (its own) | 22.23.5 (Alpine's) |
 
-We kept the versions as close as the builds allow. Node 22.21.1 is the closest Node 22 with musl builds for both x64 and arm64, since there is none of 22.15 for arm64. CheerpX has no 32-bit x86 build of 22.21, and Alpine 3.22 is the newest Alpine with an x86 Node 22.
+The versions are kept as close as the builds allow. Node 22.21.1 is the closest Node 22 with musl builds for both x64 and arm64, since there is none of 22.15 for arm64. CheerpX has no 32-bit x86 build of 22.21, and Alpine 3.22 is the newest Alpine with an x86 Node 22.
 
 ## The workloads
 
-The workloads come in two sections, each with its own table in the results. **No network** runs with no network at all. **Network** is planned and has no workloads yet.
+The workloads come in two sections, each with its own table in the results. **No network** runs with no network at all. **Network** has no workloads yet: see [Roadmap](#roadmap).
 
 ### No network
 
@@ -80,25 +84,15 @@ The workloads come in two sections, each with its own table in the results. **No
 | acorn | acorn, the JavaScript parser under ESLint, parses react-dom's client build 30 times |
 | eslint | ESLint (recommended rules) on `lodash.js` |
 
-The first four are the tests [techaiwire](https://techaiwire.com/articles/unkernel-linux-kernel-webassembly-hands-on-test/) ran on unkernel, at our own sizes. node-cpu and fs-walk follow unkernel's own `test/app-bench.sh` and `test/guest-bench.sh`, on files that are the same on every runtime. The text files are generated from a fixed seed, so every machine gets the same bytes.
+The first four are the tests [techaiwire](https://techaiwire.com/articles/unkernel-linux-kernel-webassembly-hands-on-test/) ran on unkernel, at TabBench's own sizes. node-cpu and fs-walk follow unkernel's own `test/app-bench.sh` and `test/guest-bench.sh`, on files that are the same on every runtime. The text files are generated from a fixed seed, so every machine gets the same bytes.
 
 npm-ci, acorn, eslint and fs-walk use a small Node app (`setup/npm-app`) that comes with its `node_modules` (170 packages), installed by `setup`. npm-ci reinstalls the same packages with npm 10.9.2, BrowserPod's version and the same copy on every runtime, from an npm cache that `setup` fills. Its time includes `npm ci` deleting the existing `node_modules`.
 
-### Network (planned)
+## How it measures
 
-Each workload will reach one server on this machine, so no timed run depends on the internet. We plan:
+Each workload runs on a fresh instance of each runtime: a new container, or a new page that boots the runtime. Only that workload's inputs are copied in, plus native's and unkernel's own build of Node, and they are unpacked before timing starts. The workload is one command, run as `busybox sh -c` on every runtime: once to warm up, which is discarded, then 3 times (`runs` in `config.json`). Each run is divided by native's median, and the cell shows the median of those ratios with the lowest and highest.
 
-- **npm-ci**: a real install from a local registry mirror. Workload names must be unique across sections, so it needs a name other than the No network `npm-ci`.
-- **Claude Code and Codex**: each fixes a bug in a small Node project and runs its tests, against a local mock API that replays fixed model replies. That way we measure the runtime, not the model's latency, and no API key is needed.
-- **git-clone**: a clone from a local git server.
-
-Each runtime will reach the local server through its own network, so every runtime needs to boot with one, which none does today. CheerpX's only network is Tailscale, so whether it takes part is still open.
-
-## How we measure
-
-Each workload runs on a fresh instance of each runtime: a new container, or a new page that boots the runtime. Only that workload's inputs are copied in, plus native's and unkernel's own build of Node, and they are unpacked before timing starts. The workload is one command, run as `busybox sh -c` on every runtime: once to warm up, which we discard, then 3 times (`runs` in `config.json`). Each run is divided by native's median, and the cell shows the median of those ratios with the lowest and highest.
-
-Before timing, we check the SHA-256 of every input on each runtime, so all of them do the same work. A run that exits with a code other than 0 stops that runtime, and the output of sha256sum and node-cpu is also checked against the expected hash and checksum. If a request during a timed run isn't answered by Chrome's cache, the result is marked `[network]`.
+Before timing, the harness checks the SHA-256 of every input on each runtime, so all of them do the same work. A run that exits with a code other than 0 stops that runtime, and the output of sha256sum and node-cpu is also checked against the expected hash and checksum. If a request during a timed run isn't answered by Chrome's cache, the result is marked `[network]`.
 
 A workload a runtime can't run is listed under `skip` in that runtime's options in `config.json`, with the reason. The table shows n/a and lists the reasons below it. A runtime that fails is left out and the others still run, but without native there is no ratio table.
 
@@ -109,11 +103,35 @@ A workload a runtime can't run is listed under `skip` in that runtime's options 
 - **CPUs**: native uses all of the host's CPUs, unkernel 4 and CheerpX 1. Most workloads are single-threaded.
 - **Chrome**: each browser runtime gets a fresh Chrome profile on disk, not an incognito context. Chrome is headed and not pinned; its version is in the results.
 
-## Disclosure and limits
+## Limits
 
-BrowserPod and CheerpX are made by Leaning Technologies, who also wrote this benchmark. You can run it on your own machine and check our numbers.
+The runtimes run one after another on one machine, not interleaved. Boot time, download size and memory use are not measured yet.
 
-The runtimes run one after another on one machine, not interleaved. Boot time, download size and memory use are not measured.
+## Roadmap
+
+TabBench aims to cover every Linux runtime that runs in a browser tab. The first release has three. Next:
+
+### More runtimes
+
+Planned, each to be added once it runs the No network workloads unmodified:
+
+- [waarm64](https://github.com/gbl08ma/waarm64): a full arm64 machine emulated in WebAssembly, booting an unmodified Linux kernel.
+- [v86](https://github.com/copy/v86): an x86 emulator that boots Linux in the browser.
+- [JSLinux](https://bellard.org/jslinux/): Fabrice Bellard's x86 and RISC-V emulators.
+- [container2wasm](https://github.com/container2wasm/container2wasm): containers converted to WebAssembly and run on an emulated CPU.
+- [WebContainers](https://webcontainers.io): StackBlitz's Node.js runtime in the browser.
+
+A runtime is added through a pull request with its target file (see [Adding to it](#adding-to-it)). Maintainers of other runtimes are welcome to send one, or to check the options their runtime runs with.
+
+### Network workloads
+
+Each workload will reach one server on this machine, so no timed run depends on the internet. Planned:
+
+- **npm-ci**: a real install from a local registry mirror. Workload names must be unique across sections, so it needs a name other than the No network `npm-ci`.
+- **Claude Code and Codex**: each fixes a bug in a small Node project and runs its tests, against a local mock API that replays fixed model replies. That way TabBench measures the runtime, not the model's latency, and no API key is needed.
+- **git-clone**: a clone from a local git server.
+
+Each runtime will reach the local server through its own network, so every runtime needs to boot with one, which none does today. CheerpX's only network is Tailscale, so whether it takes part is still open.
 
 ## Running it yourself
 
@@ -144,4 +162,8 @@ results/         made by bench (not committed)
 - **Runtime**: `targets/<name>.js` exporting `boot(opts)`, `put(name, bytes)` and `run(cmd)`, its options under `targets` in `config.json`, and a line in `targets/index.mjs`.
 - **Workload**: a `cmd` under its section in `sections` in `config.json`, with the files it needs under its `inputs`. Names are unique across sections. New input files are made in `setup/`. Every runtime still boots without a network, so the first Network workload also needs each runtime to boot with one.
 
-Questions, or results from your own machine? Join us on [Discord](https://discord.leaningtech.com).
+Questions, or results from your own machine? Open an issue, or ask on the [Leaning Technologies Discord](https://discord.leaningtech.com).
+
+## Disclaimer
+
+TabBench is maintained by [Leaning Technologies](https://leaningtech.com), the company that makes BrowserPod and CheerpX / WebVM. Every command, input and setting is in this repository, so the results can be checked on any machine. Corrections from the makers of other runtimes are welcome.
