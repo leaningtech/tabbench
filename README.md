@@ -41,10 +41,7 @@ Run on an Intel Core Ultra 7 268V (8 threads, 31 GiB of memory) with Linux 7.3.6
 
 Each cell is a workload's time on that runtime divided by native's median time for the same workload. 1.0× is as fast as native, and 4.0× takes four times as long, so lower is faster. The large number is the median of the runs' ratios, and the small numbers after it are the lowest and the highest. Native has no column: it is the base of every ratio, and its own times are in the raw results.
 
-Two marks can appear in a cell:
-
-- **n/a**: the runtime did not run that workload. The reason is under `skip` in `config.json`.
-- **[network]**: a request left the machine during a timed run without being answered from Chrome's cache, so that time may include a download.
+**n/a** means the runtime did not run that workload. The reason is under `skip` in `config.json`.
 
 Compare the ratios, not the absolute times: those depend on the machine.
 
@@ -86,7 +83,7 @@ npm-ci, acorn, eslint and fs-walk use a small Node app (`setup/npm-app`) that co
 
 Each workload runs on a fresh instance of each runtime: a new container, or a new page that boots the runtime. Only that workload's inputs are copied in, plus native's and unkernel's own build of Node, and they are unpacked before timing starts. The workload is one command, run as `busybox sh -c` on every runtime: once to warm up, which is discarded, then 3 times (`runs` in `config.json`). Each run is divided by native's median, and the cell shows the median of those ratios with the lowest and highest.
 
-Before timing, the harness checks the SHA-256 of every input on each runtime, so all of them do the same work. A run that exits with a code other than 0 stops that runtime, and the output of sha256sum and node-cpu is also checked against the expected hash and checksum. If a request during a timed run isn't answered by Chrome's cache, the result is marked `[network]`.
+Before timing, the harness checks the SHA-256 of every input on each runtime, so all of them do the same work. A run that exits with a code other than 0 stops that runtime, and the output of sha256sum and node-cpu is also checked against the expected hash and checksum.
 
 A workload a runtime can't run is listed under `skip` in that runtime's options in `config.json`, with the reason. The table shows n/a. A runtime that fails is left out and the others still run, but without native there is no ratio table.
 
