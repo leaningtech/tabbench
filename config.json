@@ -21,15 +21,15 @@
   },
   "sections": {
     "No network": {
-      "shell-loop": { "group": "Command-line programs", "cmd": "i=0; while [ $i -lt 1000000 ]; do i=$((i+1)); done" },
-      "sort": { "group": "Command-line programs", "inputs": ["lines.txt"], "cmd": "sort lines.txt >/dev/null" },
-      "sha256sum": { "group": "Command-line programs", "inputs": ["data.txt"], "cmd": "sha256sum data.txt" },
-      "gzip": { "group": "Command-line programs", "inputs": ["data.txt"], "cmd": "gzip -c data.txt >/dev/null" },
-      "npm-ci": { "group": "Node.js programs", "inputs": ["app.tar.gz", "npm-ci.tar.gz"], "cmd": "cd app && node ../npm/bin/npm-cli.js ci --offline --cache ../npm-cache --ignore-scripts --no-audit --no-fund --no-update-notifier --progress=false" },
-      "node-cpu": { "group": "Node.js programs", "inputs": ["cpu.js"], "cmd": "node cpu.js 200" },
-      "fs-walk": { "group": "Command-line programs", "inputs": ["app.tar.gz"], "cmd": "for i in 1 2 3 4 5 6 7 8 9 10; do find app/node_modules | wc -l; done" },
-      "acorn": { "group": "Node.js programs", "inputs": ["app.tar.gz"], "cmd": "cd app && node -e \"const { parse } = require('acorn'); const src = require('fs').readFileSync('node_modules/react-dom/cjs/react-dom-client.production.js', 'utf8'); let n = 0; for (let i = 0; i < 30; i++) n += parse(src, { ecmaVersion: 'latest' }).body.length; console.log(n)\"" },
-      "eslint": { "group": "Node.js programs", "inputs": ["app.tar.gz"], "cmd": "cd app && node node_modules/eslint/bin/eslint.js node_modules/lodash/lodash.js >/dev/null" }
+      "shell-loop": { "cmd": "i=0; while [ $i -lt 1000000 ]; do i=$((i+1)); done" },
+      "sort": { "inputs": ["lines.txt"], "cmd": "sort lines.txt >/dev/null" },
+      "sha256sum": { "inputs": ["data.txt"], "cmd": "sha256sum data.txt" },
+      "gzip": { "inputs": ["data.txt"], "cmd": "gzip -c data.txt >/dev/null" },
+      "npm-ci": { "inputs": ["app.tar.gz", "npm-ci.tar.gz"], "cmd": "cd app && node ../npm/bin/npm-cli.js ci --offline --cache ../npm-cache --ignore-scripts --no-audit --no-fund --no-update-notifier --progress=false" },
+      "node-cpu": { "inputs": ["cpu.js"], "cmd": "node cpu.js 200" },
+      "fs-walk": { "inputs": ["app.tar.gz"], "cmd": "for i in 1 2 3 4 5 6 7 8 9 10; do find app/node_modules | wc -l; done" },
+      "acorn": { "inputs": ["app.tar.gz"], "cmd": "cd app && node -e \"const { parse } = require('acorn'); const src = require('fs').readFileSync('node_modules/react-dom/cjs/react-dom-client.production.js', 'utf8'); let n = 0; for (let i = 0; i < 30; i++) n += parse(src, { ecmaVersion: 'latest' }).body.length; console.log(n)\"" },
+      "eslint": { "inputs": ["app.tar.gz"], "cmd": "cd app && node node_modules/eslint/bin/eslint.js node_modules/lodash/lodash.js >/dev/null" }
     },
     "Network": {}
   }

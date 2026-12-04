@@ -19,31 +19,29 @@ The first release covers unkernel, CheerpX and BrowserPod. More runtimes, and te
 
 ## Results
 
-Ratio to native: median of 3 runs, with the lowest and highest after it. Lower is faster.
+Ratio to native: median of 3 runs (min–max). Lower is faster.
 
 Run on an Intel Core Ultra 7 268V (8 threads, 31 GiB of memory) with Linux 7.3.6 (Fedora 44), Chrome 158.0.8127.88 and podman 5.8.9. The raw results, with every run's time, the input hashes and the versions, are in [`results/2026-12-03T22-05-56-392Z.json`](results/2026-12-03T22-05-56-392Z.json).
 
-| Workload | unkernel | BrowserPod | CheerpX |
-| :--- | ---: | ---: | ---: |
-| **Command-line programs** |  |  |  |
-| shell-loop | 22.3×<sub> 22.0–22.3</sub> | 1.9×<sub> 1.9–1.9</sub> | 5.3×<sub> 5.3–5.4</sub> |
-| sort | 11.3×<sub> 11.1–11.6</sub> | 1.4×<sub> 1.4–1.4</sub> | 4.6×<sub> 4.6–4.7</sub> |
-| sha256sum | 4.1×<sub> 4.1–4.2</sub> | 1.7×<sub> 1.6–1.7</sub> | 3.9×<sub> 3.9–3.9</sub> |
-| gzip | 10.0×<sub> 9.9–10.1</sub> | 2.0×<sub> 2.0–2.0</sub> | 3.6×<sub> 3.5–3.7</sub> |
-| fs-walk | 7.8×<sub> 7.7–8.5</sub> | 5.8×<sub> 5.6–5.8</sub> | 8.9×<sub> 8.8–8.9</sub> |
-| **Node.js programs** |  |  |  |
-| npm-ci | 31.3×<sub> 30.9–31.9</sub> | 9.6×<sub> 9.6–9.7</sub> | n/a |
-| node-cpu | 32.8×<sub> 28.5–34.8</sub> | 5.1×<sub> 5.1–5.2</sub> | 57.7×<sub> 54.5–67.6</sub> |
-| acorn | 48.5×<sub> 48.0–50.0</sub> | 1.4×<sub> 1.4–1.5</sub> | 32.3×<sub> 31.5–33.1</sub> |
-| eslint | 34.8×<sub> 34.7–35.7</sub> | 2.3×<sub> 2.3–2.4</sub> | 52.4×<sub> 52.1–53.9</sub> |
+| Workload | Native (podman Alpine) | unkernel | BrowserPod | CheerpX |
+| --- | --- | --- | --- | --- |
+| shell-loop | 1.0× (1.0–1.0) | 22.3× (22.0–22.3) | 1.9× (1.9–1.9) | 5.3× (5.3–5.4) |
+| sort | 1.0× (1.0–1.0) | 11.3× (11.1–11.6) | 1.4× (1.4–1.4) | 4.6× (4.6–4.7) |
+| sha256sum | 1.0× (1.0–1.1) | 4.1× (4.1–4.2) | 1.7× (1.6–1.7) | 3.9× (3.9–3.9) |
+| gzip | 1.0× (1.0–1.0) | 10.0× (9.9–10.1) | 2.0× (2.0–2.0) | 3.6× (3.5–3.7) |
+| npm-ci | 1.0× (1.0–1.0) | 31.3× (30.9–31.9) | 9.6× (9.6–9.7) | n/a |
+| node-cpu | 1.0× (0.9–1.1) | 32.8× (28.5–34.8) | 5.1× (5.1–5.2) | 57.7× (54.5–67.6) |
+| fs-walk | 1.0× (1.0–1.9) | 7.8× (7.7–8.5) | 5.8× (5.6–5.8) | 8.9× (8.8–8.9) |
+| acorn | 1.0× (1.0–1.0) | 48.5× (48.0–50.0) | 1.4× (1.4–1.5) | 32.3× (31.5–33.1) |
+| eslint | 1.0× (1.0–1.0) | 34.8× (34.7–35.7) | 2.3× (2.3–2.4) | 52.4× (52.1–53.9) |
 
 ## How to read the results
 
-Each cell is a workload's time on that runtime divided by native's median time for the same workload. 1.0× is as fast as native, and 4.0× takes four times as long, so lower is faster. The large number is the median of the runs' ratios, and the small numbers after it are the lowest and the highest. Native has no column: it is the base of every ratio, and its own times are in the raw results.
+Each cell is a workload's time on that runtime divided by native's median time for the same workload. 1.0× is as fast as native, and 4.0× takes four times as long, so lower is faster. The first number is the median of the runs' ratios, and the brackets hold the lowest and the highest. Native's own cells show how much its runs spread around its median.
 
 Two marks can appear in a cell:
 
-- **n/a**: the runtime did not run that workload. The reason is under `skip` in `config.json`.
+- **n/a**: the runtime did not run that workload. The reason will be listed under the table.
 - **[network]**: a request left the machine during a timed run without being answered from Chrome's cache, so that time may include a download.
 
 Compare the ratios, not the absolute times: those depend on the machine.
@@ -88,7 +86,7 @@ Each workload runs on a fresh instance of each runtime: a new container, or a ne
 
 Before timing, the harness checks the SHA-256 of every input on each runtime, so all of them do the same work. A run that exits with a code other than 0 stops that runtime, and the output of sha256sum and node-cpu is also checked against the expected hash and checksum. If a request during a timed run isn't answered by Chrome's cache, the result is marked `[network]`.
 
-A workload a runtime can't run is listed under `skip` in that runtime's options in `config.json`, with the reason. The table shows n/a. A runtime that fails is left out and the others still run, but without native there is no ratio table.
+A workload a runtime can't run is listed under `skip` in that runtime's options in `config.json`, with the reason. The table shows n/a and lists the reasons below it. A runtime that fails is left out and the others still run, but without native there is no ratio table.
 
 ## How fair is it?
 
@@ -153,7 +151,7 @@ results/         made by bench (only the published run is committed)
 ## Adding to it
 
 - **Runtime**: `targets/<name>.js` exporting `boot(opts)`, `put(name, bytes)` and `run(cmd)`, its options under `targets` in `config.json`, and a line in `targets/index.mjs`.
-- **Workload**: a `cmd` under `sections` in `config.json`, with the files it needs under its `inputs` and the `group` of rows it goes in. Workload names are unique. New input files are made in `setup/`. Every runtime boots without a network, so a workload that needs one also needs each runtime to boot with one.
+- **Workload**: a `cmd` under `sections` in `config.json`, with the files it needs under its `inputs`. Workload names are unique. New input files are made in `setup/`. Every runtime boots without a network, so a workload that needs one also needs each runtime to boot with one.
 
 Questions, or results from your own machine? Open an issue, or ask on the [Leaning Technologies Discord](https://discord.leaningtech.com).
 
