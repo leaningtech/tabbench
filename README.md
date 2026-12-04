@@ -20,8 +20,6 @@ Ratio to native: median of 3 runs (min–max). Lower is faster.
 
 Run on an Intel Core Ultra 7 268V (8 threads, 31 GiB of memory) with Linux 7.3.6 (Fedora 44), Chrome 158.0.8127.88 and podman 5.8.9.
 
-### No network
-
 | Workload | Native (podman Alpine) | unkernel | BrowserPod | CheerpX |
 | --- | --- | --- | --- | --- |
 | shell-loop | 1.0× (1.0–1.0) | 22.3× (22.0–22.3) | 1.9× (1.9–1.9) | 5.3× (5.3–5.4) |
@@ -35,11 +33,7 @@ Run on an Intel Core Ultra 7 268V (8 threads, 31 GiB of memory) with Linux 7.3.6
 | eslint | 1.0× (1.0–1.0) | 34.8× (34.7–35.7) | 2.3× (2.3–2.4) | 52.4× (52.1–53.9) |
 
 n/a: not run, because
-- CheerpX, npm-ci: npm hangs at start-up without a network, and CheerpX's only network, Tailscale, isn't set up for the No network workloads.
-
-### Network
-
-No workloads yet: see [Roadmap](#roadmap).
+- CheerpX, npm-ci: npm hangs at start-up without a network, and CheerpX's only network is Tailscale, which the offline runs don't set up.
 
 ## How to read the results
 
@@ -68,9 +62,7 @@ The versions are kept as close as the builds allow. Node 22.21.1 is the closest 
 
 ## The workloads
 
-The workloads come in two sections, each with its own table in the results. **No network** runs with no network at all. **Network** has no workloads yet: see [Roadmap](#roadmap).
-
-### No network
+Every workload runs offline: no runtime has a network during the timed runs, and every input is copied in beforehand. Tests that use the network may follow: see [Roadmap](#roadmap).
 
 | Workload | Command |
 | --- | --- |
@@ -113,7 +105,7 @@ TabBench aims to cover every Linux runtime that runs in a browser tab. The first
 
 ### More runtimes
 
-Planned, each to be added once it runs the No network workloads unmodified:
+Planned, each to be added once it runs the current workloads unmodified:
 
 - [waarm64](https://github.com/gbl08ma/waarm64): a full arm64 machine emulated in WebAssembly, booting an unmodified Linux kernel.
 - [v86](https://github.com/copy/v86): an x86 emulator that boots Linux in the browser.
@@ -123,15 +115,15 @@ Planned, each to be added once it runs the No network workloads unmodified:
 
 A runtime is added through a pull request with its target file (see [Adding to it](#adding-to-it)). Maintainers of other runtimes are welcome to send one, or to check the options their runtime runs with.
 
-### Network workloads
+### Tests with networking
 
-Each workload will reach one server on this machine, so no timed run depends on the internet. Planned:
+The suite may be extended to tests that use the network. Each would reach one server on this machine, so no timed run depends on the internet. Candidates:
 
-- **npm-ci**: a real install from a local registry mirror. Workload names must be unique across sections, so it needs a name other than the No network `npm-ci`.
+- **npm install**: a real install from a local registry mirror, next to today's offline `npm-ci`.
 - **Claude Code and Codex**: each fixes a bug in a small Node project and runs its tests, against a local mock API that replays fixed model replies. That way TabBench measures the runtime, not the model's latency, and no API key is needed.
 - **git-clone**: a clone from a local git server.
 
-Each runtime will reach the local server through its own network, so every runtime needs to boot with one, which none does today. CheerpX's only network is Tailscale, so whether it takes part is still open.
+Each runtime would reach the local server through its own network, so every runtime would need to boot with one, which none does today. CheerpX's only network is Tailscale, so whether it takes part is still open.
 
 ## Running it yourself
 
@@ -143,13 +135,13 @@ npm run bench                   # all runtimes, about 20 minutes
 npm run bench -- native unkernel   # or some of them
 ```
 
-Each browser runtime runs in its own visible Chrome window; leave it open. Each run writes `results/<date>.md`, a ratio table per section and the only part meant for publishing, and `results/<date>.json`, with raw times, input hashes, versions and hardware.
+Each browser runtime runs in its own visible Chrome window; leave it open. Each run writes `results/<date>.md`, the ratio table and the only part meant for publishing, and `results/<date>.json`, with raw times, input hashes, versions and hardware.
 
 ## Layout
 
 ```
 bench.mjs        entry point
-config.json      runs, the workloads (command and inputs) by section, each target's options
+config.json      runs, the workloads (command and inputs), each target's options
 targets/         one file per system: native.mjs, unkernel.js, browserpod.js, cheerpx.js; index.mjs lists them
 lib/             shared harness: timing loop, Chrome driver, page, local server, report
 setup/           setup.sh, the text-input generator, cpu.js, and npm-app/ (the app, with its tool configs)
@@ -160,7 +152,7 @@ results/         made by bench (not committed)
 ## Adding to it
 
 - **Runtime**: `targets/<name>.js` exporting `boot(opts)`, `put(name, bytes)` and `run(cmd)`, its options under `targets` in `config.json`, and a line in `targets/index.mjs`.
-- **Workload**: a `cmd` under its section in `sections` in `config.json`, with the files it needs under its `inputs`. Names are unique across sections. New input files are made in `setup/`. Every runtime still boots without a network, so the first Network workload also needs each runtime to boot with one.
+- **Workload**: a `cmd` under `sections` in `config.json`, with the files it needs under its `inputs`. Workload names are unique. New input files are made in `setup/`. Every runtime boots without a network, so a workload that needs one also needs each runtime to boot with one.
 
 Questions, or results from your own machine? Open an issue, or ask on the [Leaning Technologies Discord](https://discord.leaningtech.com).
 

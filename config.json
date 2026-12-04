@@ -16,7 +16,7 @@
     "cheerpx": {
       "runtime": "https://cxrtnc.leaningtech.com/1.4.0/cx.esm.js",
       "image": "/build/cheerpx/alpine-x86.ext2",
-      "skip": { "npm-ci": "npm hangs at start-up without a network, and CheerpX's only network, Tailscale, isn't set up for the No network workloads." }
+      "skip": { "npm-ci": "npm hangs at start-up without a network, and CheerpX's only network is Tailscale, which the offline runs don't set up." }
     }
   },
   "sections": {
