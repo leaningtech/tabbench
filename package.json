@@ -1,5 +1,5 @@
 {
-  "name": "browserpod-runtime-comparison",
+  "name": "tabbench",
   "private": true,
   "type": "module",
   "scripts": {
