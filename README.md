@@ -35,9 +35,6 @@ Run on an Intel Core Ultra 7 268V (8 threads, 31 GiB of memory) with Linux 7.3.6
 | acorn | 1.0× (1.0–1.0) | 48.5× (48.0–50.0) | 1.4× (1.4–1.5) | 32.3× (31.5–33.1) |
 | eslint | 1.0× (1.0–1.0) | 34.8× (34.7–35.7) | 2.3× (2.3–2.4) | 52.4× (52.1–53.9) |
 
-n/a: not run, because
-- CheerpX, npm-ci: npm hangs at start-up without a network, and CheerpX's only network is Tailscale, which the offline runs don't set up.
-
 ## How to read the results
 
 Each cell is a workload's time on that runtime divided by native's median time for the same workload. 1.0× is as fast as native, and 4.0× takes four times as long, so lower is faster. The first number is the median of the runs' ratios, and the brackets hold the lowest and the highest. Native's own cells show how much its runs spread around its median.
@@ -93,10 +90,9 @@ A workload a runtime can't run is listed under `skip` in that runtime's options 
 
 ## How fair is it?
 
-- **Timing**: native is timed inside the container to the microsecond (BusyBox `adjtimex`). The browser runtimes are timed on the page with `performance.now()` around the SDK call that runs the command. An empty command (`:`) takes, as the median of 10: 1 ms native, 3 ms on unkernel, 15 ms on BrowserPod and 6 ms on CheerpX. That is each runtime's own cost of starting a command, but it weighs most on the shortest workloads: node-cpu (about 90 ms natively), sha256sum (about 150 ms) and fs-walk (about 150 ms).
+- **Timing**: native is timed inside the container to the microsecond (BusyBox `adjtimex`). The browser runtimes are timed on the page with `performance.now()` around the SDK call that runs the command.
 - **Binaries**: the programs are not the same binaries everywhere. BrowserPod runs its own Wasm build of Node, and the Node and BusyBox versions differ slightly (above).
 - **CPUs**: native uses all of the host's CPUs, unkernel 4 and CheerpX 1. Most workloads are single-threaded.
-- **Chrome**: each browser runtime gets a fresh Chrome profile on disk, not an incognito context. Chrome is headed and not pinned; its version is in the results.
 
 ## Limits
 
