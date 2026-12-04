@@ -1,18 +1,21 @@
 # TabBench: a benchmark for Linux runtimes in the browser
 
-TabBench measures how fast Linux programs run inside a browser tab. It runs the same commands on every runtime and natively on the same machine, and reports each result as a ratio to native. Every input is checked by hash and every command is the same on every runtime. Anyone can reproduce the numbers on their own machine.
+TabBench measures the performance of Linux-in-the-browser runtimes: systems that run Linux workloads inside a browser tab, on the user's device, with no server behind them. It runs the same commands on each runtime and natively on the same machine, and reports each result as a ratio to native.
 
-Linux runtimes in the browser take two broad approaches. Some emulate a CPU and run unmodified binaries on it. Others compile the programs themselves to WebAssembly. TabBench times the commands once everything is booted and loaded, so the ratios show what each approach costs for real work.
+The commands cover command-line programs (the BusyBox shell, `sort`, `sha256sum`, `gzip`, `find`) and Node.js programs (`npm`, ESLint, a JavaScript parser). More languages will follow. Every runtime gets the same commands and the same inputs, checked by hash. Only the commands are timed: booting, setup and copying the inputs in all happen first. Anyone can reproduce the numbers on their own machine.
 
-The first release covers three runtimes:
+The baseline is native: the same commands in an Alpine container on the same machine.
 
-- **unkernel**: the Linux kernel compiled to WebAssembly, running unmodified arm64 Alpine binaries on an emulated CPU. [unkernel](https://github.com/pithings/unkernel) is by Pooya Parsa and is MIT-licensed.
-- **CheerpX**: an x86 virtual machine, the engine behind WebVM. It runs unmodified 32-bit x86 binaries and compiles their code to WebAssembly as it runs.
-- **BrowserPod**: a runtime for programs compiled to WebAssembly beforehand. They run on a Linux-like kernel, and JavaScript runs on the browser's own engine.
+## What it compares
 
-More runtimes and workloads that need a network come next: see [Roadmap](#roadmap).
+Runtimes differ in which layers of a Linux system they emulate and which run as WebAssembly. TabBench compares these kinds:
 
-The baseline is native: the same commands in an Alpine container on the same machine. Only the commands themselves are timed. Booting, setup and copying the inputs in all happen first and are not counted.
+- **Full system emulation.** An emulated CPU boots an unmodified Linux kernel, which runs unmodified binaries. Examples are v86, JSLinux and waarm64; they are on the [roadmap](#roadmap).
+- **Linux kernel compiled to WebAssembly.** The kernel runs as WebAssembly, and user programs are unmodified binaries on an emulated CPU. **[unkernel](https://github.com/pithings/unkernel)** runs arm64 Alpine this way. It is by Pooya Parsa and is MIT-licensed.
+- **Binary translation without a Linux kernel.** Unmodified binaries are compiled to WebAssembly as they run, and a Linux-compatible layer in the runtime handles their system calls. **CheerpX**, the engine behind WebVM, runs 32-bit x86 Alpine this way.
+- **Programs compiled to WebAssembly ahead of time.** Programs are built for WebAssembly and run on a Linux-like kernel, and JavaScript runs on the browser's own engine. **BrowserPod** works this way.
+
+The first release covers unkernel, CheerpX and BrowserPod. More runtimes, and tests that use the network, may follow: see [Roadmap](#roadmap).
 
 ## Results
 
