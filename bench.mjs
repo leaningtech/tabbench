@@ -1,5 +1,5 @@
 // `node bench.mjs [target...]`: runs the targets (all by default) and writes results/<date>.json
-// (raw times) and results/<date>.md (ratio table).
+// (raw times) and results/<date>.md (ratio table)
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
