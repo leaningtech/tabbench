@@ -1,0 +1,13 @@
+{
+  "name": "tabbench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "setup/setup.sh",
+    "bench": "node bench.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.65.1",
+    "unkernel": "0.3.0-261130-3ef745b"
+  }
+}

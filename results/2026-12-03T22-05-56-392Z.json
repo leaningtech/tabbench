@@ -1,0 +1,821 @@
+{
+  "date": "2026-12-03T22:05:56.392Z",
+  "config": {
+    "runs": 3,
+    "prepare": "set -o pipefail; for f in *.tar.gz; do [ -e \"$f\" ] || continue; gzip -dc \"$f\" | tar xf - || exit 1; done",
+    "preamble": "export PATH=$PWD/node/bin:$PATH LD_LIBRARY_PATH=$PWD/node/lib",
+    "targets": {
+      "native": {
+        "image": "docker.io/library/alpine:3.24@sha256:0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
+        "inputs": [
+          "node-x86_64.tar.gz"
+        ]
+      },
+      "unkernel": {
+        "distro": "/build/unkernel/alpine.erofs",
+        "cpus": 4,
+        "inputs": [
+          "node-aarch64.tar.gz"
+        ]
+      },
+      "browserpod": {
+        "runtime": "https://rt.browserpod.io/4.3.1/browserpod.js"
+      },
+      "cheerpx": {
+        "runtime": "https://cxrtnc.leaningtech.com/1.4.0/cx.esm.js",
+        "image": "/build/cheerpx/alpine-x86.ext2",
+        "skip": {
+          "npm-ci": "npm hangs at start-up without a network, and CheerpX's only network, Tailscale, isn't set up for the No network workloads."
+        }
+      }
+    },
+    "sections": {
+      "No network": {
+        "shell-loop": {
+          "cmd": "i=0; while [ $i -lt 1000000 ]; do i=$((i+1)); done"
+        },
+        "sort": {
+          "inputs": [
+            "lines.txt"
+          ],
+          "cmd": "sort lines.txt >/dev/null"
+        },
+        "sha256sum": {
+          "inputs": [
+            "data.txt"
+          ],
+          "cmd": "sha256sum data.txt"
+        },
+        "gzip": {
+          "inputs": [
+            "data.txt"
+          ],
+          "cmd": "gzip -c data.txt >/dev/null"
+        },
+        "npm-ci": {
+          "inputs": [
+            "app.tar.gz",
+            "npm-ci.tar.gz"
+          ],
+          "cmd": "cd app && node ../npm/bin/npm-cli.js ci --offline --cache ../npm-cache --ignore-scripts --no-audit --no-fund --no-update-notifier --progress=false"
+        },
+        "node-cpu": {
+          "inputs": [
+            "cpu.js"
+          ],
+          "cmd": "node cpu.js 200"
+        },
+        "fs-walk": {
+          "inputs": [
+            "app.tar.gz"
+          ],
+          "cmd": "for i in 1 2 3 4 5 6 7 8 9 10; do find app/node_modules | wc -l; done"
+        },
+        "acorn": {
+          "inputs": [
+            "app.tar.gz"
+          ],
+          "cmd": "cd app && node -e \"const { parse } = require('acorn'); const src = require('fs').readFileSync('node_modules/react-dom/cjs/react-dom-client.production.js', 'utf8'); let n = 0; for (let i = 0; i < 30; i++) n += parse(src, { ecmaVersion: 'latest' }).body.length; console.log(n)\""
+        },
+        "eslint": {
+          "inputs": [
+            "app.tar.gz"
+          ],
+          "cmd": "cd app && node node_modules/eslint/bin/eslint.js node_modules/lodash/lodash.js >/dev/null"
+        }
+      },
+      "Network": {}
+    }
+  },
+  "inputs": {
+    "app.tar.gz": "60d980379a969a44c895d236cce8286aa2307ecb381dc74cf427a3b84e5be47e",
+    "cpu.js": "9c162d7eff0f2f12d81909b5bcf2ee1e5b3beda44c6a99d852736437d77ca533",
+    "data.txt": "ce556259fd93076716fb4263042090613294ebe84d988daa381fa6d56d7ebe51",
+    "lines.txt": "30d942ee8fc9abf1680a3c22513027b25f779d12e869497e35d639fe28bfdc37",
+    "node-aarch64.tar.gz": "dd8bb18e70043c6be7a8343b7b3802986261670216f624cfea2061c7a946cbea",
+    "node-x86_64.tar.gz": "0ae467c985060e2ca01417a4469834b89b1f9479ec23292a65cd2d7299ca520b",
+    "npm-ci.tar.gz": "1cd681ff1a3df2437478580628226fb18e54a6c2086c89d4f2adcf581681a84a"
+  },
+  "versions": {
+    "unkernel": "0.3.0-261130-3ef745b",
+    "browserpod": "https://rt.browserpod.io/4.3.1/browserpod.js",
+    "cheerpx": "https://cxrtnc.leaningtech.com/1.4.0/cx.esm.js",
+    "chrome": "158.0.8127.88",
+    "playwright": "1.65.1",
+    "podman": "podman version 5.8.9",
+    "node": "v22.23.2"
+  },
+  "hardware": {
+    "cpu": "Intel(R) Core(TM) Ultra 7 268V",
+    "threads": 8,
+    "memoryGiB": 31,
+    "os": "Linux 7.3.6-200.fc44.x86_64 x64"
+  },
+  "targets": {
+    "native": {
+      "versions": [
+        "BusyBox v1.37.0 (2026-01-10 15:38:28 UTC) multi-call binary.",
+        "v22.21.1"
+      ],
+      "workloads": {
+        "shell-loop": [
+          {
+            "ms": 909.045,
+            "code": 0,
+            "output": ""
+          },
+          {
+            "ms": 888.64,
+            "code": 0,
+            "output": ""
+          },
+          {
+            "ms": 929.714,
+            "code": 0,
+            "output": ""
+          }
+        ],
+        "sort": [
+          {
+            "ms": 1432.235,
+            "code": 0,
+            "output": ""
+          },
+          {
+            "ms": 1470.225,
+            "code": 0,
+            "output": ""
+          },
+          {
+            "ms": 1442.075,
+            "code": 0,
+            "output": ""
+          }
+        ],
+        "sha256sum": [
+          {
+            "ms": 149.069,
+            "code": 0,
+            "output": "ce556259fd93076716fb4263042090613294ebe84d988daa381fa6d56d7ebe51  data.txt\n"
+          },
+          {
+            "ms": 159.183,
+            "code": 0,
+            "output": "ce556259fd93076716fb4263042090613294ebe84d988daa381fa6d56d7ebe51  data.txt\n"
+          },
+          {
+            "ms": 148.078,
+            "code": 0,
+            "output": "ce556259fd93076716fb4263042090613294ebe84d988daa381fa6d56d7ebe51  data.txt\n"
+          }
+        ],
+        "gzip": [
+          {
+            "ms": 1144.721,
+            "code": 0,
+            "output": ""
+          },
+          {
+            "ms": 1182.672,
+            "code": 0,
+            "output": ""
+          },
+          {
+            "ms": 1189.413,
+            "code": 0,
+            "output": ""
+          }
+        ],
+        "npm-ci": [
+          {
+            "ms": 990.933,
+            "code": 0,
+            "output": "npm warn deprecated eslint@9.39.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n\nadded 170 packages in 940ms\n"
+          },
+          {
+            "ms": 962.894,
+            "code": 0,
+            "output": "npm warn deprecated eslint@9.39.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n\nadded 170 packages in 909ms\n"
+          },
+          {
+            "ms": 990.141,
+            "code": 0,
+            "output": "npm warn deprecated eslint@9.39.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n\nadded 170 packages in 945ms\n"
+          }
+        ],
+        "node-cpu": [
+          {
+            "ms": 88.684,
+            "code": 0,
+            "output": "3841817951\n"
+          },
+          {
+            "ms": 82.002,
+            "code": 0,
+            "output": "3841817951\n"
+          },
+          {
+            "ms": 94.731,
+            "code": 0,
+            "output": "3841817951\n"
+          }
+        ],
+        "fs-walk": [
+          {
+            "ms": 282.137,
+            "code": 0,
+            "output": "9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n"
+          },
+          {
+            "ms": 144.516,
+            "code": 0,
+            "output": "9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n"
+          },
+          {
+            "ms": 145.037,
+            "code": 0,
+            "output": "9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n"
+          }
+        ],
+        "acorn": [
+          {
+            "ms": 575.186,
+            "code": 0,
+            "output": "18720\n"
+          },
+          {
+            "ms": 540.431,
+            "code": 0,
+            "output": "18720\n"
+          },
+          {
+            "ms": 548.509,
+            "code": 0,
+            "output": "18720\n"
+          }
+        ],
+        "eslint": [
+          {
+            "ms": 407.124,
+            "code": 0,
+            "output": ""
+          },
+          {
+            "ms": 391.827,
+            "code": 0,
+            "output": ""
+          },
+          {
+            "ms": 419.392,
+            "code": 0,
+            "output": ""
+          }
+        ]
+      }
+    },
+    "unkernel": {
+      "versions": [
+        "BusyBox v1.37.0 (2026-01-10 15:38:28 UTC) multi-call binary.",
+        "v22.21.1"
+      ],
+      "workloads": {
+        "shell-loop": [
+          {
+            "ms": 20031.144999999553,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 20277.03500000015,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 20280.830000001937,
+            "code": 0,
+            "output": "",
+            "external": []
+          }
+        ],
+        "sort": [
+          {
+            "ms": 16330.050000000745,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 16685.474999997765,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 16035.015000000596,
+            "code": 0,
+            "output": "",
+            "external": []
+          }
+        ],
+        "sha256sum": [
+          {
+            "ms": 616.8450000025332,
+            "code": 0,
+            "output": "ce556259fd93076716fb4263042090613294ebe84d988daa381fa6d56d7ebe51  data.txt\n",
+            "external": []
+          },
+          {
+            "ms": 629.9950000010431,
+            "code": 0,
+            "output": "ce556259fd93076716fb4263042090613294ebe84d988daa381fa6d56d7ebe51  data.txt\n",
+            "external": []
+          },
+          {
+            "ms": 615.4699999988079,
+            "code": 0,
+            "output": "ce556259fd93076716fb4263042090613294ebe84d988daa381fa6d56d7ebe51  data.txt\n",
+            "external": []
+          }
+        ],
+        "gzip": [
+          {
+            "ms": 11899.14999999851,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 11811.60000000149,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 11701.269999999553,
+            "code": 0,
+            "output": "",
+            "external": []
+          }
+        ],
+        "npm-ci": [
+          {
+            "ms": 31584.105000000447,
+            "code": 0,
+            "output": "\nadded 170 packages in 30s\nnpm warn deprecated eslint@9.39.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n",
+            "external": []
+          },
+          {
+            "ms": 30590.345000002533,
+            "code": 0,
+            "output": "\nadded 170 packages in 28s\nnpm warn deprecated eslint@9.39.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n",
+            "external": []
+          },
+          {
+            "ms": 30952.884999997914,
+            "code": 0,
+            "output": "\nadded 170 packages in 29s\nnpm warn deprecated eslint@9.39.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n",
+            "external": []
+          }
+        ],
+        "node-cpu": [
+          {
+            "ms": 2912.259999997914,
+            "code": 0,
+            "output": "3841817951\n",
+            "external": []
+          },
+          {
+            "ms": 2523.184999998659,
+            "code": 0,
+            "output": "3841817951\n",
+            "external": []
+          },
+          {
+            "ms": 3084.959999997169,
+            "code": 0,
+            "output": "3841817951\n",
+            "external": []
+          }
+        ],
+        "fs-walk": [
+          {
+            "ms": 1132.539999999106,
+            "code": 0,
+            "output": "9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n",
+            "external": []
+          },
+          {
+            "ms": 1236.815000001341,
+            "code": 0,
+            "output": "9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n",
+            "external": []
+          },
+          {
+            "ms": 1113.464999999851,
+            "code": 0,
+            "output": "9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n",
+            "external": []
+          }
+        ],
+        "acorn": [
+          {
+            "ms": 26626.830000001937,
+            "code": 0,
+            "output": "18720\n",
+            "external": []
+          },
+          {
+            "ms": 26315.265000000596,
+            "code": 0,
+            "output": "18720\n",
+            "external": []
+          },
+          {
+            "ms": 27403.405000001192,
+            "code": 0,
+            "output": "18720\n",
+            "external": []
+          }
+        ],
+        "eslint": [
+          {
+            "ms": 14179.734999999404,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 14543.719999998808,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 14133.185000002384,
+            "code": 0,
+            "output": "",
+            "external": []
+          }
+        ]
+      }
+    },
+    "browserpod": {
+      "versions": [
+        "BusyBox v1.36.1 () multi-call binary.",
+        "v22.15.0"
+      ],
+      "workloads": {
+        "shell-loop": [
+          {
+            "ms": 1712.2350000031292,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 1761.7749999985099,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 1748.1499999985099,
+            "code": 0,
+            "output": "",
+            "external": []
+          }
+        ],
+        "sort": [
+          {
+            "ms": 1954.039999999106,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 1971.039999999106,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 1961.839999999851,
+            "code": 0,
+            "output": "",
+            "external": []
+          }
+        ],
+        "sha256sum": [
+          {
+            "ms": 244.48999999836087,
+            "code": 0,
+            "output": "ce556259fd93076716fb4263042090613294ebe84d988daa381fa6d56d7ebe51  data.txt\n",
+            "external": []
+          },
+          {
+            "ms": 249.44500000029802,
+            "code": 0,
+            "output": "ce556259fd93076716fb4263042090613294ebe84d988daa381fa6d56d7ebe51  data.txt\n",
+            "external": []
+          },
+          {
+            "ms": 246.25,
+            "code": 0,
+            "output": "ce556259fd93076716fb4263042090613294ebe84d988daa381fa6d56d7ebe51  data.txt\n",
+            "external": []
+          }
+        ],
+        "gzip": [
+          {
+            "ms": 2382.620000001043,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 2389.660000000149,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 2413.029999997467,
+            "code": 0,
+            "output": "",
+            "external": []
+          }
+        ],
+        "npm-ci": [
+          {
+            "ms": 9538.195000000298,
+            "code": 0,
+            "output": "\u001b[1mnpm\u001b[22m \u001b[33mwarn\u001b[39m \u001b[94mdeprecated\u001b[39m eslint@9.39.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n\nadded 170 packages in 9s\n",
+            "external": []
+          },
+          {
+            "ms": 9547.050000000745,
+            "code": 0,
+            "output": "\u001b[1mnpm\u001b[22m \u001b[33mwarn\u001b[39m \u001b[94mdeprecated\u001b[39m eslint@9.39.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n\nadded 170 packages in 9s\n",
+            "external": []
+          },
+          {
+            "ms": 9566.150000002235,
+            "code": 0,
+            "output": "\u001b[1mnpm\u001b[22m \u001b[33mwarn\u001b[39m \u001b[94mdeprecated\u001b[39m eslint@9.39.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.\n\nadded 170 packages in 9s\n",
+            "external": []
+          }
+        ],
+        "node-cpu": [
+          {
+            "ms": 448.76500000059605,
+            "code": 0,
+            "output": "\u001b[33m3841817951\u001b[39m\n",
+            "external": []
+          },
+          {
+            "ms": 463.4700000025332,
+            "code": 0,
+            "output": "\u001b[33m3841817951\u001b[39m\n",
+            "external": []
+          },
+          {
+            "ms": 450.7750000022352,
+            "code": 0,
+            "output": "\u001b[33m3841817951\u001b[39m\n",
+            "external": []
+          }
+        ],
+        "fs-walk": [
+          {
+            "ms": 838.1150000020862,
+            "code": 0,
+            "output": "9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n",
+            "external": []
+          },
+          {
+            "ms": 844.605000000447,
+            "code": 0,
+            "output": "9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n",
+            "external": []
+          },
+          {
+            "ms": 816.859999999404,
+            "code": 0,
+            "output": "9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n",
+            "external": []
+          }
+        ],
+        "acorn": [
+          {
+            "ms": 811.785000000149,
+            "code": 0,
+            "output": "\u001b[33m18720\u001b[39m\n",
+            "external": []
+          },
+          {
+            "ms": 787.8150000013411,
+            "code": 0,
+            "output": "\u001b[33m18720\u001b[39m\n",
+            "external": []
+          },
+          {
+            "ms": 766.2750000022352,
+            "code": 0,
+            "output": "\u001b[33m18720\u001b[39m\n",
+            "external": []
+          }
+        ],
+        "eslint": [
+          {
+            "ms": 964.7749999985099,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 952.0450000017881,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 950.3999999985099,
+            "code": 0,
+            "output": "",
+            "external": []
+          }
+        ]
+      }
+    },
+    "cheerpx": {
+      "versions": [
+        "BusyBox v1.37.0 (2025-11-21 22:40:56 UTC) multi-call binary.",
+        "v22.23.5"
+      ],
+      "workloads": {
+        "shell-loop": [
+          {
+            "ms": 4810.72500000149,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 4853.365000002086,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 4884.074999999255,
+            "code": 0,
+            "output": "",
+            "external": []
+          }
+        ],
+        "sort": [
+          {
+            "ms": 6765.905000001192,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 6655.490000002086,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 6615.844999998808,
+            "code": 0,
+            "output": "",
+            "external": []
+          }
+        ],
+        "sha256sum": [
+          {
+            "ms": 584.570000000298,
+            "code": 0,
+            "output": "ce556259fd93076716fb4263042090613294ebe84d988daa381fa6d56d7ebe51  data.txt\n",
+            "external": []
+          },
+          {
+            "ms": 581.8849999979138,
+            "code": 0,
+            "output": "ce556259fd93076716fb4263042090613294ebe84d988daa381fa6d56d7ebe51  data.txt\n",
+            "external": []
+          },
+          {
+            "ms": 579.734999999404,
+            "code": 0,
+            "output": "ce556259fd93076716fb4263042090613294ebe84d988daa381fa6d56d7ebe51  data.txt\n",
+            "external": []
+          }
+        ],
+        "gzip": [
+          {
+            "ms": 4128.269999999553,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 4255.335000000894,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 4360.640000000596,
+            "code": 0,
+            "output": "",
+            "external": []
+          }
+        ],
+        "node-cpu": [
+          {
+            "ms": 5115.699999999255,
+            "code": 0,
+            "output": "3841817951\n",
+            "external": []
+          },
+          {
+            "ms": 4831.690000001341,
+            "code": 0,
+            "output": "3841817951\n",
+            "external": []
+          },
+          {
+            "ms": 5997.199999999255,
+            "code": 0,
+            "output": "3841817951\n",
+            "external": []
+          }
+        ],
+        "fs-walk": [
+          {
+            "ms": 1294.789999999106,
+            "code": 0,
+            "output": "9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n",
+            "external": []
+          },
+          {
+            "ms": 1275.425000000745,
+            "code": 0,
+            "output": "9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n",
+            "external": []
+          },
+          {
+            "ms": 1289.394999999553,
+            "code": 0,
+            "output": "9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n9745\n",
+            "external": []
+          }
+        ],
+        "acorn": [
+          {
+            "ms": 17294.030000001192,
+            "code": 0,
+            "output": "18720\n",
+            "external": []
+          },
+          {
+            "ms": 17697.679999999702,
+            "code": 0,
+            "output": "18720\n",
+            "external": []
+          },
+          {
+            "ms": 18148.23999999836,
+            "code": 0,
+            "output": "18720\n",
+            "external": []
+          }
+        ],
+        "eslint": [
+          {
+            "ms": 21945.370000001043,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 21317.394999999553,
+            "code": 0,
+            "output": "",
+            "external": []
+          },
+          {
+            "ms": 21230.060000002384,
+            "code": 0,
+            "output": "",
+            "external": []
+          }
+        ]
+      }
+    }
+  }
+}

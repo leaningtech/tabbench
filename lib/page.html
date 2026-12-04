@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>TabBench</title>
+<style>
+	/* Static on purpose: no animations or timers competing with the timed runs */
+	:root { color-scheme: light dark; --muted: #6b7280; --line: #d1d5db; --accent: #2563eb; }
+	body { margin: 0 auto; max-width: 44rem; padding: 3rem 1rem; font: 16px/1.5 system-ui, sans-serif; }
+	h1 { margin: 0; font-size: 1.5rem; }
+	p { margin: 0 0 1rem; }
+	a { color: var(--accent); }
+	.muted { color: var(--muted); }
+	.status { margin: 0.5rem 0 2rem; font-weight: 600; color: var(--accent); }
+	.targets { display: grid; gap: 1rem; margin: 2rem 0; }
+	.target { border: 1px solid var(--line); border-radius: 8px; padding: 1rem; opacity: 0.6; }
+	.target.current { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+	.target h2 { margin: 0 0 0.25rem; font-size: 1.1rem; }
+	.target p { margin: 0 0 0.5rem; font-size: 0.95rem; }
+	.target .credit { margin: 0; font-size: 0.85rem; }
+	.badge { display: none; float: right; font-size: 0.8rem; color: var(--accent); }
+	.current .badge { display: inline; }
+</style>
+<p class="muted">TabBench: a benchmark for Linux runtimes in the browser</p>
+<h1 id="title">No runtime selected</h1>
+<p class="status" id="status">Loading</p>
+<p>TabBench runs the same commands natively and in each browser runtime below, on this machine, and reports every
+	result as a ratio to native. Only the commands are timed: booting and copying the inputs in happen first. This window
+	runs one runtime and closes when it is done, so please leave it open until then.</p>
+<div class="targets">
+	<section class="target" id="unkernel">
+		<h2>unkernel <span class="badge">running here</span></h2>
+		<p>The Linux kernel compiled to WebAssembly, running unmodified arm64 Alpine binaries on an emulated CPU.</p>
+		<p class="credit muted"><a href="https://github.com/pithings/unkernel">unkernel</a> by Pooya Parsa, MIT-licensed.</p>
+	</section>
+	<section class="target" id="browserpod">
+		<h2>BrowserPod <span class="badge">running here</span></h2>
+		<p>Programs compiled to WebAssembly ahead of time, on a Linux-like kernel. JavaScript runs on the browser's own engine.</p>
+		<p class="credit muted"><a href="https://browserpod.io">BrowserPod</a> by Leaning Technologies.</p>
+	</section>
+	<section class="target" id="cheerpx">
+		<h2>CheerpX <span class="badge">running here</span></h2>
+		<p>An x86 virtual machine, the engine behind WebVM. It runs unmodified 32-bit x86 Linux programs and compiles them to WebAssembly as they run.</p>
+		<p class="credit muted"><a href="https://cheerpx.io">CheerpX</a> by Leaning Technologies.</p>
+	</section>
+</div>
+<script type="module">
+	// Loads targets/<name>.js for ?target=<name>. Each adapter exports:
+	//   boot(opts): start the system; opts is its entry under "targets" in config.json
+	//   put(name, bytes): write a file into the working directory
+	//   run(cmd): run `busybox sh -c cmd` there, resolve with { code, output }
+	const name = new URLSearchParams(location.search).get("target");
+	const card = document.getElementById(name);
+	card?.classList.add("current");
+	const label = card?.querySelector("h2").firstChild.textContent.trim() ?? name;
+	document.getElementById("title").textContent = label;
+	document.title = `${label} · TabBench`;
+
+	// Changes only between phases, never per command, so nothing redraws during the timed runs
+	const statusEl = document.getElementById("status");
+	const status = (text) => statusEl.textContent !== text && (statusEl.textContent = text);
+
+	const target = await import(`/targets/${name}.js`);
+	status("Ready");
+	window.bench = {
+		boot(opts) {
+			status("Booting");
+			return target.boot(opts);
+		},
+		async put(name, url) {
+			status("Copying the inputs in");
+			await target.put(name, new Uint8Array(await (await fetch(url)).arrayBuffer()));
+		},
+		async run(cmd) {
+			status("Running the workloads");
+			const t = performance.now();
+			const result = await target.run(cmd);
+			return { ms: performance.now() - t, ...result };
+		},
+	};
+</script>

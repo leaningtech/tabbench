@@ -1,0 +1,5 @@
+node_modules/
+# Everything setup/setup.sh downloads or generates
+build/
+# Runs stay local; the published one is added with git add -f
+results/
